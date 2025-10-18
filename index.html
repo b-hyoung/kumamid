@@ -3,8 +3,11 @@
 
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>한국영상대학교 영상디자인학과 졸업전시</title>
-  <link rel="stylesheet" href="/css/all_fonts.css">
+  <link rel="preload" href="/css/all_fonts.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="/css/all_fonts.css"></noscript>
+  <link rel="preload" href="/video/2025_intro.mp4" as="video" type="video/mp4">
 
   <style>
     * {
@@ -17,7 +20,6 @@
       height: 100vh;
       background: black;
       color: white;
-      font-family: 'Arial', sans-serif;
       display: flex;
       justify-content: center;
       align-items: center;
@@ -79,7 +81,7 @@
       bottom: 5%;
       left: 50%;
       transform: translateX(-50%);
-      font-size: 0.8rem;
+      font-size: 0.9rem;
       color: rgba(255, 255, 255, 0.6);
       z-index: 2;
       text-align: center;
@@ -98,7 +100,7 @@
       }
 
       .bottom-text {
-        font-size: 0.9rem;
+        font-size: 1rem;
       }
     }
   </style>
@@ -108,7 +110,7 @@
 
   <!-- 🔴 비디오 오버레이 및 영상 -->
   <div class="bg-overlay" id="bgOverlay">
-    <video id="bgVideo" type="video/mp4" src="/video/2025.mp4" muted autoplay loop playsinline></video>
+    <video id="bgVideo" type="video/mp4" src="/video/2025_intro.mp4" muted autoplay playsinline></video>
   </div>
 
   <!-- 🔵 연도 목록 모듈 삽입 영역 -->
@@ -128,11 +130,21 @@
 
     
     const bgVideo = document.getElementById("bgVideo");
-    bgVideo.src = "/video/2025.mp4";  // ✅ 초기 기본값
+    bgVideo.src = "/video/2025_intro.mp4";  // ✅ 초기 기본값
     bgVideo.load();
     bgVideo.play().catch(() => { });
-    bgVideo.currentTime = 15.5;
     bgVideo.style.opacity = '0.5';
+
+    const playMainVideo = () => {
+        if (bgVideo.currentSrc.includes('2025_intro.mp4')) {
+            bgVideo.src = "/video/2025.mp4";
+            bgVideo.loop = true;
+            bgVideo.load();
+            bgVideo.play().catch(() => {});
+        }
+    };
+    bgVideo.addEventListener('ended', playMainVideo);
+
     document.addEventListener("DOMContentLoaded", () => {
       fetch("/module/yearlist.html")
         .then(res => res.text())
@@ -152,26 +164,45 @@
               
               currentPlayingYear = yearValue;
               
-              bgVideo.src = `/video/${yearValue}.mp4`;
+              const videoSrc = yearValue === '2025' ? '/video/2025_intro.mp4' : `/video/${yearValue}.mp4`;
+              bgVideo.src = videoSrc;
+              bgVideo.loop = false; // Ensure year videos don't loop
               bgVideo.load();
 
               bgVideo.onloadedmetadata = () => {
-                if (yearValue === '2025') {
-                  bgVideo.currentTime = 15.5; // ✅ 메타데이터 로드 후 설정해야 작동함
-                }
                 bgVideo.play().catch(() => {});
                 bgVideo.style.opacity = '0.5';
               };
             });
             // 클릭 시 페이지 이동
           });
+
+          // NEW PRELOADING LOGIC
+          const preloadOtherVideos = () => {
+            const years = [...document.querySelectorAll('.year')].map(y => y.textContent.trim());
+            const videosToPreload = years.filter(year => year && year !== '2025');
+
+            videosToPreload.forEach(year => {
+              if (!document.querySelector(`link[href="/video/${year}.mp4"]`)) {
+                  const link = document.createElement('link');
+                  link.rel = 'preload';
+                  link.as = 'video';
+                  link.href = `/video/${year}.mp4`;
+                  link.type = 'video/mp4';
+                  document.head.appendChild(link);
+              }
+            });
+          };
+
+          // Use a timeout to ensure it doesn't interfere with initial interactions
+          setTimeout(preloadOtherVideos, 2000); // Wait 2 seconds after yearlist is loaded
         });
       });
       
   </script>
 
   <!-- 기타 스크립트 -->
-  <script src="/js/all_year.js"></script>
+  <script src="/js/all_year.js" defer></script>
 </body>
 
 </html>
